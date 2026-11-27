@@ -1,0 +1,53 @@
+services:
+  db:
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: proveit
+      POSTGRES_USER: proveit
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+    volumes:
+      - dbdata:/var/lib/postgresql/data
+    networks:
+      - lab-net
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U proveit -d proveit']
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  api:
+    build: ../../backend
+    restart: unless-stopped
+    environment:
+      DB_HOST: db
+      DB_NAME: proveit
+      DB_USER: proveit
+      DB_PASSWORD: ${DB_PASSWORD}
+      JWT_SECRET: ${JWT_SECRET}
+      ENCRYPTION_KEY: ${ENCRYPTION_KEY}
+      COOKIE_SECURE: 'true'
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - lab-net
+
+  web:
+    build: ./web
+    restart: unless-stopped
+    ports:
+      - '443:443'
+    volumes:
+      - ./certs:/etc/ssl/lab:ro
+    depends_on:
+      - api
+    networks:
+      - lab-net
+
+networks:
+  lab-net:
+    name: lab-net
+
+volumes:
+  dbdata:
