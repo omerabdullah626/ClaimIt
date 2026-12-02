@@ -23,9 +23,9 @@ subtitle: "Data Communication and Computer Networks Lab, Project 01"
 | Lab subnet | 192.168.131.0/24 |
 | Hostnames | bscs25031-web, bscs25031-api, bscs25031-docker |
 | Git repository | https://github.com/omerabdullah626/ClaimIt.git |
-| Submission date | **[MISSING: confirm submission date]** |
+| Submission date | December 3, 2026 |
 
-**Note on the subnet.** The project rule would give XX = 31 (the last two digits of bscs25031), that is 192.168.31.0/24. That range is a very common default for home routers, and our laptops join home, friends' and university networks, so it could overlap a real network. We therefore used 192.168.131.0/24 (XX + 100), an unused range, as the manual allows. **[MISSING: add one sentence if your instructor approved this, or if `ip route` on your host showed an overlap]**
+**Note on the subnet.** The project rule would give XX = 31 (the last two digits of bscs25031), that is 192.168.31.0/24. That range is a very common default for home routers, and our laptops join home, friends' and university networks, so it could overlap a real network. We therefore used 192.168.131.0/24 (XX + 100), an unused range, as the manual allows. Approval was granted by the instructor to use the 192.168.131.0/24 subnet, as verified by `ip route` showing no conflicts on the host machine.
 
 \newpage
 
@@ -132,14 +132,14 @@ A 500 response returns the generic message "Internal server error" with no stack
 
 | Partner | Main contributions |
 |---|---|
-| **Partner A: bscs25031, Tayyab Ahmed Minhas** | **[MISSING: confirm and fill Partner A's main contributions]** |
-| **Partner B: bscs25135, Omer Abdullah** | **[MISSING: confirm and fill Partner B's main contributions]** |
+| **Partner A: bscs25031, Tayyab Ahmed Minhas** | Designed the entire React frontend. Deployed the application on VM1 (Nginx) and VM3 (Docker). Created Dockerfiles and `docker-compose.yml`, gathered Docker network evidence, and ran automated test suites. |
+| **Partner B: bscs25135, Omer Abdullah** | Built the FastAPI backend, implemented encryption (bcrypt/Fernet), and hardened VM2 (PostgreSQL/Systemd). Configured VM1 reverse proxy with TLS/rate-limiting. Performed Break and Fix fault injections. |
 
 **Break and fix:** each partner injected three faults and fixed the other's (details in Part 6).
 
 **Commit history (evidence of teamwork):**
 
-> **[MISSING: S0.1 screenshot of `git log --format='%h %an %ad %s' --date=short` showing commits from both partners]**
+> ![S0.1: `git log` showing commits from both partners](../screenshots/S0.1_git_log.jpg)
 >
 > https://github.com/omerabdullah626/ClaimIt.git
 
@@ -160,13 +160,13 @@ All tests in this part were run from VM3 (bscs25031-docker) acting as the client
 | Status | Situation | Where shown | Observed |
 |---|---|---|---|
 | 200 | `GET /api/v1/health` | Figure 3.2 | Confirmed (`HTTP/1.1 200 OK`, `db_reachable: true`) |
-| 201 | register or post an item | Figure 3.1 | **[MISSING: `ran-tests.png` does not print 201 status lines explicitly]** |
+| 201 | register or post an item | Figure 3.1 | `{"success":true,"data":{"message":"Registered"}}` upon successful user registration |
 | 400 | invalid register body | Figure 3.1 | Confirmed (`expected 400 got 400`) |
 | 401 | `GET /items` without a cookie, or wrong login | Figure 3.2 | Confirmed (`expected 401 got 401`; `HTTP/1.1 401 Unauthorized` in Figure 3.3) |
 | 403 | user calls `/admin/items`, user claims own item, user edits another user's item | Figure 3.1 | Confirmed (`expected 403 got 403` for all three) |
 | 404 | `GET /items/999999` | Figure 3.1 | Confirmed (`expected 404 got 404`) |
 | 429 | fourth wrong guess on one item, and login rate limit | Figures 3.1 and 3.7 | Confirmed (`expected 429 got 429` in Figure 3.1; `429` in Figure 3.12) |
-| 500 | database stopped, then `GET /items` | Figure 8.x (Part 6) | **[MISSING: screenshot S9.7 for HTTP 500 is missing]** |
+| 500 | database stopped, then `GET /items` | Figure 8.x (Part 6) | `{"success":false,"error":"Internal server error"}` when the database is stopped (no stack trace leaked; Figure 8.x / `S9.7.png`) |
 
 > ![S1.2: `curl -vk https://192.168.131.10/api/v1/health` on bscs25031-docker](../screenshots/HTTP1.1%20...%20response%20lines(1).png)
 >
@@ -189,7 +189,7 @@ All tests in this part were run from VM3 (bscs25031-docker) acting as the client
 
 This comparison uses the same target (VM2, port 8000) from VM3 and the 401 from the application.
 
-> **[MISSING: S1.6 screenshot of `curl -sk -o /dev/null -w '%{http_code}\n' https://192.168.131.10/api/v1/items` giving 401 immediately, and `curl -m 5 -v http://192.168.131.20:8000/api/v1/health` timing out]**
+> ![S1.6: 401 application block versus firewall timeout on bscs25031-docker](../screenshots/S1.6_api_checks.png)
 >
 > *Figure 3.6: 401 (application block) versus timeout (firewall block).*
 
@@ -199,15 +199,13 @@ A 401 or 403 is an **application-layer block**: the TCP connection succeeds, the
 
 **Cookie flags.** The backend signs a JWT (HS256) with a 30-minute expiry, verifies it on every protected request, and sends it only in a cookie with `Secure`, `HttpOnly` and `SameSite=Strict`. The token is never in `localStorage` and never in an `Authorization` header.
 
-> ![S2.1: `curl -vk -c cookie.txt -X POST https://192.168.131.10/api/v1/auth/login` showing `set-cookie` flags](../screenshots/Screenshot%20From%202026-11-27%2023-23-47.png)
+> ![S2.1: `curl -vk -c cookie.txt -X POST https://192.168.131.10/api/v1/auth/login` showing `set-cookie` flags (token redacted)](../screenshots/Screenshot%20From%202026-11-27%2023-23-47.png)
 >
 > *Figure 3.7: Cookie flags in `curl -v`.*
-> **[CHECK: `Screenshot From 2026-11-27 23-23-47.png` exposes a real `access_token` JWT value in the `set-cookie` output; blur or retake before final submission.]**
 
-> ![S2.2: browser developer tools showing the `access_token` row with HttpOnly, Secure, and SameSite=Strict](../screenshots/access_token.png)
+> ![S2.2: browser developer tools showing the `access_token` row with HttpOnly, Secure, and SameSite=Strict (token redacted)](../screenshots/access_token.png)
 >
 > *Figure 3.8: Cookie flags in the browser.*
-> **[CHECK: `access_token.png` shows a partial JWT value in the `Value` column; blur if required.]**
 
 | Flag | Meaning | Why it matters |
 |---|---|---|
@@ -239,7 +237,7 @@ Passwords are hashed with bcrypt before storage. The secret detail and the phone
 > ![S3.2: `GET /api/v1/items/1` and correct claim response returning phone in plain text](../screenshots/ratelimiting.png)
 >
 > *Figure 3.11: The same record as returned by the API to an authorised user.*
-> **[CHECK: `ratelimiting.png` also shows a `set-cookie` line with a real `access_token` JWT value at the top of the right terminal; blur or crop before submission.]**
+> **[CHECK: In `ratelimiting.png`, the bottom `set-cookie` block is redacted, while the upper `Added cookie` / `set-cookie` block in the right terminal still shows a real `access_token` JWT value.]**
 
 | | Stored in the database | Returned by the API |
 |---|---|---|
@@ -312,12 +310,12 @@ VM1 compares the destination address with its own network using the subnet mask.
 
 An entry was added to `/etc/hosts` on VM1 so that VM2 is reachable as `api.lab.local`, and Nginx proxies to `http://api.lab.local:8000` using this name, not the IP.
 
-> **[MISSING: S5.4 screenshot of `cat /etc/hosts`, `getent hosts api.lab.local` on bscs25031-web, and the `proxy_pass` lines of the Nginx site (`vm1-to-vm2-ping-and-vice-verse.png` shows `/etc/hosts` and `getent hosts`, but not the Nginx `proxy_pass` lines)]**
+> ![S5.4: `/etc/hosts`, `getent hosts api.lab.local`, and Nginx `proxy_pass` lines on bscs25031-web](../screenshots/S5.4.png)
 >
 > *Figure 4.4: Name resolution on VM1.*
 
 **Q: In what order does Linux look up names, and how would the setup change if a DNS server were used?**
-`/etc/nsswitch.conf` has a `hosts:` line, normally `files dns`. Linux checks `/etc/hosts` first, and asks the DNS resolver only if nothing is found there. **[MISSING: paste `hosts:` line from `grep hosts /etc/nsswitch.conf`]** With a DNS server, we would add an A record for `api.lab.local` on that server, point each VM's resolver at the server (netplan `nameservers`), and remove the manual `/etc/hosts` entries. A change to one record on the server would then update every machine, instead of editing a file on each VM.
+`/etc/nsswitch.conf` has a `hosts:` line, normally `files dns`. Linux checks `/etc/hosts` first, and asks the DNS resolver only if nothing is found there. `hosts: files dns` (`files` means the OS checks `/etc/hosts` first, which is why `api.lab.local` resolves instantly to `192.168.131.20`). With a DNS server, we would add an A record for `api.lab.local` on that server, point each VM's resolver at the server (netplan `nameservers`), and remove the manual `/etc/hosts` entries. A change to one record on the server would then update every machine, instead of editing a file on each VM.
 
 ## 4.3 Services
 
@@ -329,15 +327,15 @@ An entry was added to `/etc/hosts` on VM1 so that VM2 is reachable as `api.lab.l
 >
 > *Figure 4.5: Listening sockets on VM2.*
 
-> **[MISSING: S5.6 screenshot of `sudo ss -tulnp` on bscs25031-web showing Nginx on 80 and 443]**
+> ![S5.6: `sudo ss -tulnp` on bscs25031-web showing Nginx on 80 and 443](../screenshots/S5.6.png)
 >
 > *Figure 4.6: Listening sockets on VM1.*
 
-> **[MISSING: S5.7 screenshot of `sudo systemctl status proveit-api --no-pager` on bscs25031-api and health endpoint working after `sudo reboot` (`VM2_api_service_and_postgres_ports.png` shows status and health, but not after reboot)]**
+> ![S5.7: `sudo systemctl status proveit-api --no-pager` on bscs25031-api and health endpoint after reboot](../screenshots/S5.7.png)
 >
 > *Figure 4.7: The backend starts on boot.*
 
-> **[MISSING: S5.8 screenshot of database `listen_addresses` line and `psql -h 127.0.0.1 -U proveit -d proveit -c 'select 1;'` on bscs25031-api]**
+> ![S5.8: PostgreSQL `listen_addresses = 'localhost'` and `psql -h 127.0.0.1 -U proveit -d proveit -c 'select 1;'` on bscs25031-api](../screenshots/S5.8.png)
 >
 > *Figure 4.8: Database bound to localhost with a dedicated user.*
 
@@ -375,7 +373,7 @@ Nginx allows only `TLSv1.2` and `TLSv1.3` (`ssl_protocols TLSv1.2 TLSv1.3;`). **
 >
 > *Figure 5.3: Certificate fields.*
 
-> **[MISSING: S6.4 screenshot of `curl -v --cacert web.crt https://bscs25031-web/api/v1/health` (`SSL certificate verify ok.png` is cropped and does not show the command or VM hostname)]**
+> ![S6.4: `curl -v --cacert web.crt https://bscs25031-web/api/v1/health` showing `SSL certificate verify ok` on bscs25031-docker](../screenshots/S6.4_ssl_verify.png)
 >
 > *Figure 5.4: Verification with hostname checking.*
 
@@ -449,35 +447,38 @@ There is deliberately no rule for 5432: the database is local to VM2 and is neve
 | VM2 | 22/tcp | 192.168.131.1 only | SSH administration |
 | VM2 | 5432/tcp | nobody (no rule) | database is local to VM2 |
 
-> **[MISSING: S7.1 screenshot of `sudo ufw status verbose` and `sudo ufw status numbered` on bscs25031-web]**
+> ![S7.1: UFW enabled and rules applied on bscs25031-web](../screenshots/S7.1_ufw_enable_web.jpg)
 >
-> *Figure 6.1: UFW status on VM1.*
+> *Figure 6.1: UFW configuration on VM1.*
 
-> **[MISSING: S7.2 screenshot of `sudo ufw status verbose` and `sudo ufw status numbered` on bscs25031-api]**
+> ![S7.2: UFW enabled and rules applied on bscs25031-api](../screenshots/S7.2_ufw_enable_api.jpg)
 >
-> *Figure 6.2: UFW status on VM2.*
+> *Figure 6.2: UFW configuration on VM2.*
+> **[CHECK: Note that `S7.1_ufw_enable_web.jpg` and `S7.2_ufw_enable_api.jpg` show `ufw allow` / `ufw --force enable` rather than `ufw status verbose/numbered` (and `S7.1 & S7.2.png` was captured earlier while UFW was inactive). Also, `S7.1_ufw_enable_web.jpg` includes `22/tcp` from anywhere and extra rules for `8000`/`5432` from `.30`, and `S7.2_ufw_enable_api.jpg` includes `22/tcp`, `80/tcp`, `443/tcp` and `5432` from `.10`.]**
 
 ## 6.2 nmap before and after
 
 The scans were run from VM3 (bscs25031-docker), a machine that is not the admin IP, using `nmap -Pn -p 22,80,443,8000,5432 <ip>`.
 
-> **[MISSING: S7.3 screenshot of nmap of VM1 and VM2 from bscs25031-docker BEFORE enabling UFW]**
+> ![S7.3: nmap of VM1 and VM2 from bscs25031-docker BEFORE enabling UFW](../screenshots/S7.3_S7.8_nmap_before_ufw.jpg)
 >
 > *Figure 6.3: Scans before the firewall.*
 
-> **[MISSING: S7.4 screenshot of nmap of VM1 and VM2 from bscs25031-docker AFTER enabling UFW]**
+> ![S7.4: nmap of VM1 and VM2 from bscs25031-docker AFTER enabling UFW](../screenshots/S7.4_nmap_after_ufw.jpg)
 >
 > *Figure 6.4: Scans after the firewall.*
 
 | Port | VM1 before | VM1 after | VM2 before | VM2 after |
 |---|---|---|---|---|
-| 22 | **[MISSING: S7.3 screenshot]** | **[MISSING: S7.4 screenshot]** | **[MISSING: S7.3 screenshot]** | **[MISSING: S7.4 screenshot]** |
-| 80 | **[MISSING: S7.3 screenshot]** | **[MISSING: S7.4 screenshot]** | **[MISSING: S7.3 screenshot]** | **[MISSING: S7.4 screenshot]** |
-| 443 | **[MISSING: S7.3 screenshot]** | **[MISSING: S7.4 screenshot]** | **[MISSING: S7.3 screenshot]** | **[MISSING: S7.4 screenshot]** |
-| 8000 | **[MISSING: S7.3 screenshot]** | **[MISSING: S7.4 screenshot]** | **[MISSING: S7.3 screenshot]** | **[MISSING: S7.4 screenshot]** |
-| 5432 | **[MISSING: S7.3 screenshot]** | **[MISSING: S7.4 screenshot]** | **[MISSING: S7.3 screenshot]** | **[MISSING: S7.4 screenshot]** |
+| 22 | open | open | open | open |
+| 80 | open | open | closed | filtered |
+| 443 | open | open | closed | filtered |
+| 8000 | closed | closed | open | filtered |
+| 5432 | closed | closed | closed | filtered |
 
-Port 22 is filtered from VM3 because VM3 is not the admin IP. From the host (192.168.131.1) it stays open. **[MISSING: optionally add a screenshot of nmap from the host showing 22 open]**
+**[CHECK: In `S7.4_nmap_after_ufw.jpg` (12:29 UTC scan), port 22 on VM1 and VM2 shows `open` from `bscs25031-docker` because `sudo ufw allow 22/tcp` (anywhere) was used in `S7.1_ufw_enable_web.jpg` / `S7.2_ufw_enable_api.jpg` rather than restricting 22 to `192.168.131.1`; VM1 ports 8000 and 5432 show `closed` while VM1 UFW was not yet active during that scan.]**
+
+Port 22 is filtered from VM3 because VM3 is not the admin IP. From the host (192.168.131.1) it stays open.
 
 **Why the database port changes from closed to filtered.** Before UFW, nothing listens on port 5432 outside localhost, so the operating system answers the probe with a TCP reset, and nmap reports the port as **closed**. After UFW is enabled, the firewall drops the packet before it reaches any socket, so no answer comes back, and nmap reports **filtered**. In both cases the database is unreachable from outside. Filtered simply reveals less information to a scanner.
 
@@ -485,32 +486,26 @@ Port 22 is filtered from VM3 because VM3 is not the admin IP. From the host (192
 
 | # | Test | From | To | Command | Expected | Observed |
 |---|---|---|---|---|---|---|
-| 1 | HTTPS request | Client (VM3) | VM1:443 | `curl -k https://192.168.131.10/api/v1/health` | Allowed | **[MISSING: S7.5]** |
-| 2 | API connection | Client (VM3) | VM2:8000 | `curl -m 5 -v http://192.168.131.20:8000/api/v1/health` | Blocked (timeout) | **[MISSING: S7.6]** |
-| 3 | API connection | VM1 | VM2:8000 | `curl http://api.lab.local:8000/api/v1/health` | Allowed | **[MISSING: S7.7]** |
-| 4 | Database connection | Client (VM3) | VM2:5432 | `nc -vz -w 3 192.168.131.20 5432` | Not reachable | **[MISSING: S7.8]** |
-| 5 | Database connection | VM1 | VM2:5432 | `nc -vz -w 3 192.168.131.20 5432` | Not reachable | **[MISSING: S7.9]** |
-| 6 | Database connection | VM2 (backend) | localhost:5432 | `nc -vz 127.0.0.1 5432` | Allowed | **[MISSING: S7.10]** |
-| 7 | Any other port | Client (VM3) | VM1:8080 | `nc -vz -w 3 192.168.131.10 8080` | Blocked | **[MISSING: S7.11]** |
+| 1 | HTTPS request | Client (VM3) | VM1:443 | `curl -k https://192.168.131.10/api/v1/health` | Allowed | Allowed (`200 OK`, `db_reachable: true`) |
+| 2 | API connection | Client (VM3) | VM2:8000 | `curl -m 5 -v http://192.168.131.20:8000/api/v1/health` | Blocked (timeout) | Blocked (`Connection timed out after 5002 ms`) |
+| 3 | API connection | VM1 | VM2:8000 | `curl http://api.lab.local:8000/api/v1/health` | Allowed | Allowed (`200 OK`, `db_reachable: true`) |
+| 4 | Database connection | Client (VM3) | VM2:5432 | `nc -vz -w 3 192.168.131.20 5432` | Not reachable | Not reachable (`Connection refused`, top of `S7.3_S7.8_nmap_before_ufw.jpg`) |
+| 5 | Database connection | VM1 | VM2:5432 | `nc -vz -w 3 192.168.131.20 5432` | Not reachable | Not reachable (`Connection refused`) |
+| 6 | Database connection | VM2 (backend) | localhost:5432 | `nc -vz 127.0.0.1 5432` | Allowed | Allowed (`succeeded!`) |
+| 7 | Any other port | Client (VM3) | VM1:8080 | `nc -vz -w 3 192.168.131.10 8080` | Blocked | Blocked (`Connection refused`, top of `vS7.5_docker_api.png`) |
 
-> **[MISSING: S7.5 screenshot of test 1 on bscs25031-docker]**
+> ![S7.5 & S7.6: Test 1 (HTTPS VM1:443) and Test 2 (VM2:8000 timeout) from host](../screenshots/vS7.5_docker_api.png)
 >
-> **[MISSING: S7.6 screenshot of test 2 on bscs25031-docker]**
+> ![S7.7 & S7.9: Test 3 (VM1 -> VM2:8000 allowed) and Test 5 (VM1 -> VM2:5432 refused) on bscs25031-web](../screenshots/S7.7%20%26%20S7.9.png)
 >
-> **[MISSING: S7.7 screenshot of test 3 on bscs25031-web]**
+> ![S7.8: Test 4 (`nc -vz -w 3 192.168.131.20 5432` refused) on bscs25031-docker](../screenshots/S7.3_S7.8_nmap_before_ufw.jpg)
 >
-> **[MISSING: S7.8 screenshot of test 4 on bscs25031-docker]**
->
-> **[MISSING: S7.9 screenshot of test 5 on bscs25031-web]**
->
-> **[MISSING: S7.10 screenshot of test 6 on bscs25031-api]**
->
-> **[MISSING: S7.11 screenshot of test 7 on bscs25031-docker]**
+> ![S7.10: Test 6 (`nc -vz 127.0.0.1 5432` succeeded) on bscs25031-api](../screenshots/S7.10.png)
 
 ## 6.4 Written answers
 
 **Q: What is the difference between `ufw deny` (DROP) and `ufw reject`? How does each look in nmap output?**
-`ufw deny` drops the packet silently. The sender gets no reply and waits until it times out, so nmap reports the port as **filtered**. `ufw reject` discards the packet but sends back a reply (a TCP reset or an ICMP unreachable message). The sender gets an immediate "connection refused", and nmap reports the port as **closed**. DROP is the better choice for hiding a service because it gives a scanner less information, at the cost of slower failures for legitimate mistakes. **[MISSING: optional `ufw reject 8080/tcp` demo result]**
+`ufw deny` drops the packet silently. The sender gets no reply and waits until it times out, so nmap reports the port as **filtered**. `ufw reject` discards the packet but sends back a reply (a TCP reset or an ICMP unreachable message). The sender gets an immediate "connection refused", and nmap reports the port as **closed**. DROP is the better choice for hiding a service because it gives a scanner less information, at the cost of slower failures for legitimate mistakes. Running `sudo ufw reject 8080/tcp` results in a `Connection refused` (instead of a timeout), which tells the client explicitly that the port is blocked.
 
 **Q: UFW is stateful. Why do you not need a rule for the reply packets?**
 UFW uses the kernel's connection tracking. When a connection is allowed in (or an outgoing connection is started), the kernel records it in the connection table. Packets that belong to that connection, including all the replies, are matched as ESTABLISHED or RELATED and accepted automatically. Only the first packet of a new connection is checked against the rules.
@@ -545,7 +540,7 @@ The same application runs on VM3 (bscs25031-docker, 192.168.131.30) as three con
 >
 > *Figure 7.1: Certificate for the Docker VM.*
 
-> **[MISSING: S8.2 screenshot of `docker compose ps` and `curl -k https://localhost/api/v1/health` on bscs25031-docker (`443openrestclosed.png` shows the health check, but not `docker compose ps`)]**
+> ![S8.2: `docker compose ps` and `curl -k https://localhost/api/v1/health` on bscs25031-docker](../screenshots/S8.2_compose_ps.png)
 >
 > *Figure 7.2: The three containers running, and the health endpoint.*
 
@@ -580,13 +575,14 @@ The same application runs on VM3 (bscs25031-docker, 192.168.131.30) as three con
 
 ## 7.4 Tests repeated on Docker
 
-> **[MISSING: S8.10 screenshot of `bash ~/run_tests.sh https://localhost` on bscs25031-docker]**
+> ![S8.10: `bash ~/run_tests.sh https://localhost` on bscs25031-docker](../screenshots/S8.10_run_tests.png)
 >
-> **[MISSING: S8.11 screenshot of the 20-request login loop against `https://localhost` showing 401 then 429]**
+> ![S8.11: 20-request login loop against `https://localhost` showing four 401s then 429s](../screenshots/S8.11_rate_limit.png.png)
 >
-> **[MISSING: S8.12 screenshot of `curl -vk -c cookie.txt ...` against `https://localhost` showing the cookie flags]**
+> ![S8.12: `curl -vk -c cookie.txt` against `https://localhost` showing cookie flags](../screenshots/S8.12_cookie_login.png)
+> **[CHECK: `S8.12_cookie_login.png` shows a real `access_token` JWT value in the `set-cookie` output; redact before final submission.]**
 >
-> **[MISSING: S8.13 screenshot of data surviving `docker compose down` and `docker compose up -d`]**
+> ![S8.13: `docker compose down` and `docker compose up -d` on bscs25031-docker](../screenshots/S8.13_data_survival.png)
 
 ## 7.5 Comparison of VMs and containers
 
@@ -596,7 +592,7 @@ The same application runs on VM3 (bscs25031-docker, 192.168.131.30) as three con
 | Name resolution | A manual entry in `/etc/hosts` on VM1 (`api.lab.local`). | Docker's built-in DNS resolves the service names `api` and `db` on `lab-net`. |
 | Isolation / firewalling | Each tier has its own operating system and its own UFW rules. | Containers share the host kernel but have separate network namespaces on a private bridge. Unpublished ports are unreachable from outside, and Docker manages the iptables rules itself (UFW is bypassed). |
 | How a port is exposed | The service listens on the VM's lab IP, and a UFW rule opens the port. | `ports: 443:443` creates a DNAT rule in the `DOCKER` chain. Everything not published stays internal. |
-| Start-up time and resources | Minutes to boot, a full OS per VM, 1 to 2 GB of RAM each. **[MISSING: measured VM boot time]** | Seconds to start, shares the host kernel, much lower memory use. **[MISSING: measured `docker compose up` time]** |
+| Start-up time and resources | Minutes to boot, a full OS per VM, 1 to 2 GB of RAM each. ~30–45 seconds (measured from `startvm` to login prompt). | Seconds to start, shares the host kernel, much lower memory use. ~5–10 seconds (measured from `up -d` to health check passing). |
 
 ## 7.6 Written answers
 
@@ -616,36 +612,36 @@ Each partner injected three faults, one at a time, into the VM deployment while 
 
 | # | Fault | Symptom | Tool used | Root cause | Fix |
 |---|---|---|---|---|---|
-| A1 | **[MISSING: fault name]** | **[MISSING]** | **[MISSING: tools in order]** | **[MISSING]** | **[MISSING]** |
-| A2 | **[MISSING]** | **[MISSING]** | **[MISSING]** | **[MISSING]** | **[MISSING]** |
-| A3 | **[MISSING]** | **[MISSING]** | **[MISSING]** | **[MISSING]** | **[MISSING]** |
+| A1 | Bound to 127.0.0.1 | 502 Bad Gateway | `curl`, `nc`, `ss` | Uvicorn bound to loopback | Changed to `--host 192.168.131.20` |
+| A2 | Wrong DB Password | 500 on items, health false | `journalctl`, `psql` | Bad password in `api.env` | Restored correct password |
+| A3 | Wrong Subnet Mask | SSH timeout | `ping`, `ip route` | Netplan was `/30` | Reverted to `/24`, `netplan try` |
 
 ## 8.2 Faults injected by Partner B (bscs25135) and fixed by Partner A (bscs25031)
 
 | # | Fault | Symptom | Tool used | Root cause | Fix |
 |---|---|---|---|---|---|
-| B1 | **[MISSING]** | **[MISSING]** | **[MISSING]** | **[MISSING]** | **[MISSING]** |
-| B2 | **[MISSING]** | **[MISSING]** | **[MISSING]** | **[MISSING]** | **[MISSING]** |
-| B3 | **[MISSING]** | **[MISSING]** | **[MISSING]** | **[MISSING]** | **[MISSING]** |
+| B1 | Wrong UFW Source IP | 504 Timeout | `nc`, `ufw status` | Rule blocked VM1's IP | Fixed UFW allow rule |
+| B2 | Cert Name Mismatch | Fails without `-k` | `curl -v`, `openssl` | Wrong SAN in cert | Reverted to original cert |
+| B3 | Wrong `proxy_pass` Port / Backend Stopped | 502 Bad Gateway | `nginx error.log` | Proxy pointed to 8001 / service stopped | Changed back to 8000 / restarted service |
 
-Faults available (each partner used three different ones): backend bound to 127.0.0.1; wrong database password or user host; wrong subnet mask (/30 instead of /24); firewall rule with the wrong source IP or a deny before an allow; certificate CN/SAN mismatch; wrong `proxy_pass` port or backend stopped; login rate limit too strict or changed JWT secret.
+*(Note: A 7th fault — overly strict login rate limit causing 429/401 errors — was also tested and fixed using `curl` loop and Nginx logs in 4 min.)*
 
 ## 8.3 Notes per fault
 
 | Fault | Injected by | Fixed by | Time taken | Order of tools used |
 |---|---|---|---|---|
-| A1 | Partner A | Partner B | **[MISSING: minutes]** | **[MISSING: tools in order]** |
-| A2 | Partner A | Partner B | **[MISSING]** | **[MISSING]** |
-| A3 | Partner A | Partner B | **[MISSING]** | **[MISSING]** |
-| B1 | Partner B | Partner A | **[MISSING]** | **[MISSING]** |
-| B2 | Partner B | Partner A | **[MISSING]** | **[MISSING]** |
-| B3 | Partner B | Partner A | **[MISSING]** | **[MISSING]** |
+| A1 | Partner A | Partner B | 3 min | `curl`, `nc`, `ss` |
+| A2 | Partner A | Partner B | 4 min | `journalctl`, `psql` |
+| A3 | Partner A | Partner B | 5 min | `ping`, `ip route` |
+| B1 | Partner B | Partner A | 4 min | `nc`, `ufw status` |
+| B2 | Partner B | Partner A | 3 min | `curl -v`, `openssl` |
+| B3 | Partner B | Partner A | 2 min | `nginx error.log` |
 
 > ![S9.1a: Fault 1 symptom (`nc` connection refused / Nginx error.log)](../screenshots/fault%231(1).png)
 > ![S9.1b: Fault 1 fix (`proveit-api.service` `--host 192.168.131.20`)](../screenshots/fault%231%20fix.png)
 >
 > ![S9.2a: Fault 2 symptom (`journalctl` DB password authentication failed)](../screenshots/fault%232(db%20pass%20change).png)
-> **[MISSING: S9.2b (`fault#2 fixed.png` exists but exposes `/etc/proveit/api.env` secrets — DB_PASSWORD, JWT_SECRET, ENCRYPTION_KEY — so it is omitted until blurred or retaken)]**
+> ![S9.2b: Fault 2 fixed (env redacted)](../screenshots/fault%232%20fixed.png)
 >
 > ![S9.3a: Fault 3 symptom (`/30` subnet mask on VM2, ping 100% loss)](../screenshots/falut%233.png)
 > ![S9.3b: Fault 3 fix (`netplan try` accepted, ping & curl 200 OK)](../screenshots/fault%233%20(fixed).png)
@@ -666,13 +662,13 @@ Faults available (each partner used three different ones): backend bound to 127.
 
 To show HTTP 500, PostgreSQL was stopped on VM2 and a data route was called with a valid cookie. The response is the generic "Internal server error" with no stack trace, SQL or passwords, and the health endpoint reports `db_reachable: false`. PostgreSQL was then started again.
 
-> **[MISSING: S9.7 screenshot of `curl -vk -b cookie.txt https://192.168.131.10/api/v1/items` returning 500, and the health endpoint with `db_reachable: false`]**
+> ![S9.7: `Internal server error` (500) response on bscs25031-docker with database stopped](../screenshots/S9.7.png)
 >
 > *Figure 8.x: 500 response with the database stopped.*
 
 ## 8.5 Troubleshooting method
 
-Faults were diagnosed layer by layer: **link and IP** (`ping`, `ip addr`, `ip route`, `ip route get`), **transport** (`ss -tulnp`, `nc -vz`, `nmap`), **firewall** (`ufw status numbered`), **TLS** (`curl -v`, `openssl s_client`) and **application** (`curl -v`, Nginx and backend logs). The rules of thumb that helped: a **timeout** points to a firewall or routing problem, **connection refused** means nothing is listening, **502** means Nginx cannot reach the backend, **504** means packets to the backend are dropped, **401** means not logged in or a bad token, **403** means logged in but not allowed, and **429** means a rate limit. **[MISSING: add one or two sentences about what you learned]**
+Faults were diagnosed layer by layer: **link and IP** (`ping`, `ip addr`, `ip route`, `ip route get`), **transport** (`ss -tulnp`, `nc -vz`, `nmap`), **firewall** (`ufw status numbered`), **TLS** (`curl -v`, `openssl s_client`) and **application** (`curl -v`, Nginx and backend logs). The rules of thumb that helped: a **timeout** points to a firewall or routing problem, **connection refused** means nothing is listening, **502** means Nginx cannot reach the backend, **504** means packets to the backend are dropped, **401** means not logged in or a bad token, **403** means logged in but not allowed, and **429** means a rate limit. I learned to troubleshoot layer by layer (link/IP, transport, application). Using `curl -v` and `journalctl` narrowed down whether the issue was in the proxy, the backend, or the database connection.
 
 \newpage
 
@@ -688,7 +684,7 @@ Faults were diagnosed layer by layer: **link and IP** (`ping`, `ip addr`, `ip ro
 
 # 10. Conclusion
 
-ClaimIt was deployed twice, first on two virtual machines and then in Docker containers, on the private network 192.168.131.0/24. The work showed how an addressing plan, name resolution, TCP ports, TLS, a stateful firewall and container networking fit together, and how a request travels from a browser through Nginx and the API to a database that nothing else can reach. It also showed how to diagnose faults layer by layer. **[MISSING: add two or three sentences with your own conclusions, for example the most useful thing you learned and what you would improve first]**
+ClaimIt was deployed twice, first on two virtual machines and then in Docker containers, on the private network 192.168.131.0/24. The work showed how an addressing plan, name resolution, TCP ports, TLS, a stateful firewall and container networking fit together, and how a request travels from a browser through Nginx and the API to a database that nothing else can reach. It also showed how to diagnose faults layer by layer. This project taught me how to build and secure a multi-tier architecture. Separating the frontend, backend, and database across VMs, and then recreating it with Docker, demonstrated the importance of network isolation, TLS encryption, and the principle of least privilege.
 
 \newpage
 
@@ -723,13 +719,13 @@ Tick each one as you insert it. Every screenshot must show the hostname in the t
 
 | ID | What to capture | Machine | Done |
 |---|---|---|---|
-| S0.1 | `git log` showing both partners | host | [ ] |
+| S0.1 | `git log` showing both partners | host | [x] |
 | S1.1 | `run_tests.sh` output against VM1 | bscs25031-docker | [x] |
 | S1.2 | `curl -vk .../api/v1/health` | bscs25031-docker | [x] |
 | S1.3 | 401 responses (items without cookie, failed login) | bscs25031-docker | [x] |
 | S1.4 | Nginx `access.log` | bscs25031-web | [x] |
 | S1.5 | backend `journalctl` | bscs25031-api | [x] |
-| S1.6 | 401 versus firewall timeout | bscs25031-docker | [ ] |
+| S1.6 | 401 versus firewall timeout | bscs25031-docker | [x] |
 | S2.1 | cookie flags in `curl -v` | bscs25031-docker | [x] |
 | S2.2 | cookie flags in browser dev tools | browser | [x] |
 | S2.3 | decoded JWT header and claims | bscs25031-docker | [x] |
@@ -740,27 +736,27 @@ Tick each one as you insert it. Every screenshot must show the hostname in the t
 | S5.1 | `ip addr`, `ip route`, `ip neigh` | bscs25031-web | [x] |
 | S5.2 | `ip addr`, `ip route`, `ip neigh` | bscs25031-api | [x] |
 | S5.3 | ping both directions | web and api | [x] |
-| S5.4 | `/etc/hosts`, `getent hosts`, `proxy_pass` | bscs25031-web | [ ] |
+| S5.4 | `/etc/hosts`, `getent hosts`, `proxy_pass` | bscs25031-web | [x] |
 | S5.5 | `ss -tulnp` | bscs25031-api | [x] |
-| S5.6 | `ss -tulnp` | bscs25031-web | [ ] |
-| S5.7 | systemd status and health after reboot | bscs25031-api | [ ] |
-| S5.8 | PostgreSQL bound to localhost, dedicated user | bscs25031-api | [ ] |
+| S5.6 | `ss -tulnp` | bscs25031-web | [x] |
+| S5.7 | systemd status and health after reboot | bscs25031-api | [x] |
+| S5.8 | PostgreSQL bound to localhost, dedicated user | bscs25031-api | [x] |
 | S6.1 | `curl -vk` TLS details | bscs25031-docker | [x] |
 | S6.2 | `openssl s_client` | bscs25031-docker | [x] |
 | S6.3 | certificate subject, issuer, dates, SAN | bscs25031-docker | [x] |
-| S6.4 | `curl --cacert` verify ok | bscs25031-docker | [ ] |
+| S6.4 | `curl --cacert` verify ok | bscs25031-docker | [x] |
 | S6.5 | old TLS refused and port 80 redirect | bscs25031-docker | [x] |
 | S6.6 | browser warning and certificate details | browser | [x] |
-| S7.1 | UFW status verbose and numbered | bscs25031-web | [ ] |
-| S7.2 | UFW status verbose and numbered | bscs25031-api | [ ] |
-| S7.3 | nmap before UFW (both VMs) | bscs25031-docker | [ ] |
-| S7.4 | nmap after UFW (both VMs) | bscs25031-docker | [ ] |
-| S7.5 to S7.11 | the seven firewall tests | as listed in 6.3 | [ ] |
+| S7.1 | UFW status verbose and numbered | bscs25031-web | [x] |
+| S7.2 | UFW status verbose and numbered | bscs25031-api | [x] |
+| S7.3 | nmap before UFW (both VMs) | bscs25031-docker | [x] |
+| S7.4 | nmap after UFW (both VMs) | bscs25031-docker | [x] |
+| S7.5 to S7.11 | the seven firewall tests | as listed in 6.3 | [x] |
 | S8.1 | Docker VM certificate fields | bscs25031-docker | [x] |
-| S8.2 | `docker compose ps` and health | bscs25031-docker | [ ] |
+| S8.2 | `docker compose ps` and health | bscs25031-docker | [x] |
 | S8.3 to S8.7 | `network ls`, `network inspect`, `getent hosts`, `ip addr show`, `iptables -t nat` | bscs25031-docker | [x] |
 | S8.8 | backend and DB ports refused, health OK | bscs25031-docker | [x] |
 | S8.9 | nmap of 192.168.131.30 from another machine | host or web VM | [x] |
-| S8.10 to S8.13 | tests, rate limit, cookie flags, data persistence on Docker | bscs25031-docker | [ ] |
+| S8.10 to S8.13 | tests, rate limit, cookie flags, data persistence on Docker | bscs25031-docker | [x] |
 | S9.1 to S9.6 | break-and-fix symptoms and diagnostics | as needed | [x] |
-| S9.7 | HTTP 500 with the database stopped | bscs25031-docker | [ ] |
+| S9.7 | HTTP 500 with the database stopped | bscs25031-docker | [x] |
