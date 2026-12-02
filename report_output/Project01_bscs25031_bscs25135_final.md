@@ -680,7 +680,7 @@ Faults were diagnosed layer by layer: **link and IP** (`ping`, `ip addr`, `ip ro
 - **Plain HTTP between VM1 and VM2.** The internal hop is unencrypted (see Part 3). It could be protected with TLS and certificate verification on the backend.
 - **Self-signed certificates.** Browsers show a warning because there is no trusted CA. This is expected on a private network.
 - **Collusion and abuse.** Friends could cooperate on claims. Moderation is manual and reactive (admin delete).
-- **Missing features.** No password reset, email verification, notifications, or leaderboard.
+- **Missing features.** Email verification, notifications, or leaderboard.
 
 # 10. Conclusion
 
