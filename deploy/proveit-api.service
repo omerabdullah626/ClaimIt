@@ -1,0 +1,15 @@
+[Unit]
+Description=ClaimIt API
+After=network-online.target postgresql.service
+Wants=network-online.target
+
+[Service]
+User=student
+WorkingDirectory=/home/student/backend
+EnvironmentFile=/etc/proveit/api.env
+ExecStart=/home/student/backend/venv/bin/uvicorn app.main:app --host 192.168.131.20 --port 8000 --proxy-headers --forwarded-allow-ips 192.168.131.10
+Restart=always
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target

@@ -9,3 +9,4 @@ __pycache__/
 cookies.txt
 "git test"deploy/docker/certs/
 *.tar.gz
+*.tar.gz
