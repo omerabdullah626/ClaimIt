@@ -315,7 +315,7 @@ An entry was added to `/etc/hosts` on VM1 so that VM2 is reachable as `api.lab.l
 > *Figure 4.4: Name resolution on VM1.*
 
 **Q: In what order does Linux look up names, and how would the setup change if a DNS server were used?**
-`/etc/nsswitch.conf` has a `hosts:` line, normally `files dns`. Linux checks `/etc/hosts` first, and asks the DNS resolver only if nothing is found there. `hosts: files dns` (`files` means the OS checks `/etc/hosts` first, which is why `api.lab.local` resolves instantly to `192.168.131.20`). With a DNS server, we would add an A record for `api.lab.local` on that server, point each VM's resolver at the server (netplan `nameservers`), and remove the manual `/etc/hosts` entries. A change to one record on the server would then update every machine, instead of editing a file on each VM.
+/etc/nsswitch.conf contains a hosts line, which is usually “files dns.” The system tries /etc/hosts and resorts to using the DNS resolver only if no match is found. hosts: files dns (files because the operating system tries the /etc/hosts file first; hence api.lab.local immediately maps to 192.168.131.20). In the case of a DNS server, we should create an A record for api.lab.local in the DNS server and configure the VMs' resolvers to use that DNS server (netplan nameservers); we could get rid of the /etc/hosts configuration.
 
 ## 4.3 Services
 
