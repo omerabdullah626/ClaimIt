@@ -301,10 +301,10 @@ network:
 ```
 
 **Q: What are the network address, broadcast address and number of usable hosts of the subnet?**
-The subnet 192.168.131.0/24 has network address **192.168.131.0**, broadcast address **192.168.131.255**, and **254 usable host addresses** (192.168.131.1 to 192.168.131.254).
+Subnet 192.168.131.0/24 has network address 192.168.131.0, broadcast address 192.168.131.255, and 254 available addresses (192.168.131.1 - 192.168.131.254).
 
 **Q: When VM1 sends a packet to VM2, how does it decide between sending directly and sending to the default gateway?**
-VM1 compares the destination address with its own network using the subnet mask. 192.168.131.20 lies inside 192.168.131.0/24, which is directly connected on the lab adapter, so VM1 sends the frame directly: it uses ARP to find VM2's MAC address and delivers the frame on the lab adapter. A destination outside every connected network (for example 8.8.8.8) is sent to the default gateway, here the NAT gateway 10.0.2.2. The lab adapter has no gateway, so internet traffic never goes through it.
+VM1 checks the destination IP against its own network by using the subnet mask. As 192.168.131.20 belongs to 192.168.131.0/24 network that is directly connected via the lab adapter, then VM1 sends the frame directly: finds the MAC of VM2 by using ARP and sends the frame through the lab adapter. When the destination address is outside of all the networks that are connected (for example 8.8.8.8), then the frame is routed to the default gateway that is NAT gateway 10.0.2.2.
 
 ## 4.2 Name resolution
 
@@ -340,7 +340,7 @@ An entry was added to `/etc/hosts` on VM1 so that VM2 is reachable as `api.lab.l
 > *Figure 4.8: Database bound to localhost with a dedicated user.*
 
 **Q: What is the difference between a service listening on 127.0.0.1, on 0.0.0.0, and on a specific IP? Which did you choose for the backend and the database, and why?**
-A service on **127.0.0.1** (loopback) accepts connections only from the same machine. A service on **0.0.0.0** listens on every interface, including the NAT adapter, so it is reachable from every network the machine is on. A service on a **specific IP** listens only on the interface that owns that address. We chose the specific lab IP **192.168.131.20** for the backend, so VM1 can reach it over the lab network but it is not exposed on the NAT side. We chose **127.0.0.1** for the database, because only the backend, which runs on the same machine, ever needs to talk to it. Nothing else on the network should be able to reach the database at all.
+A service on the IP address 127.0.0.1 (loopback) can only receive connections from the same machine. On the other hand, a service on 0.0.0.0 will listen to all interfaces, even the NAT adapter, making the service available through any of the networks that the machine is connected to. A service running on a particular IP will listen to only the interface where the IP resides. Since we have specified the particular lab IP 192.168.131.20 for our backend, the backend server will only be accessible through the lab network but not from the NAT side. For the database, we chose 127.0.0.1 because the backend service alone will communicate with the database, and nothing else.
 
 \newpage
 
@@ -399,13 +399,13 @@ Nginx allows only `TLSv1.2` and `TLSv1.3` (`ssl_protocols TLSv1.2 TLSv1.3;`). **
 ## 5.3 Written answers
 
 **Q: Which TLS version and cipher suite were negotiated? Certificate subject, issuer and validity?**
-See the table above. The subject and the issuer are identical (`CN=bscs25031-web`), which is what "self-signed" means: the certificate vouches for itself. It is valid for 365 days from the day it was created.
+Both the subject and the issuer are the same (CN=bscs25031-web), and that's what "self-signed" means. It has a validity period of 365 days from the day it was issued.
 
 **Q: Why does the browser warn about a self-signed certificate? What does a Certificate Authority add to the chain of trust?**
-A browser trusts a certificate only if it can build a chain of signatures from it to a root CA that is in the browser's trust store. A self-signed certificate has no such chain: it is signed only by itself, so the browser cannot tell it apart from one made by an attacker. A Certificate Authority adds independent verification: it checks that the requester controls the domain name and then signs the certificate. The browser trusts the root, the root signs intermediate CAs, the intermediates sign the site certificate, and this chain of signatures is the chain of trust. CAs also provide revocation, so a stolen certificate can be cancelled.
+This is because the browser will only consider the certificate trustworthy if it can establish a chain of signatures from the certificate all the way to a root CA installed in its trust store. A self-signed certificate has no such chain; rather, it is signed only by itself, so the browser cannot distinguish between a certificate issued by a legitimate party and one issued by the attacker. In addition, the CA provides additional verification by checking that the owner controls the domain name before issuing the signature on the certificate. The browser trusts the root, which trusts the intermediate CA, which trusts the site certificate, and this forms the chain of trust.
 
 **Q: The hop from VM1 to VM2 is plain HTTP inside the private network. What can an attacker on that network see or change? Why does the Secure cookie flag still work, and how would you protect that hop?**
-An attacker who can capture or intercept traffic on the lab network can read everything that crosses that hop: login requests with usernames and passwords, JSON bodies, the claim answers, the phone numbers in responses, and the cookie header. The attacker could also modify requests and responses. The `Secure` flag still works because it only tells the **browser** to send the cookie over HTTPS, and the browser-to-VM1 hop is HTTPS. It says nothing about the internal hop, which is VM1 talking to VM2. To protect that hop, serve the backend over TLS (a certificate on VM2 and uvicorn started with `--ssl-keyfile` and `--ssl-certfile`), use `proxy_pass https://...` in Nginx with `proxy_ssl_verify on` so the certificate is checked, or tunnel the traffic through a VPN such as WireGuard.
+The attacker who is able to intercept the traffic on the lab network will be able to view all traffic crossing that hop, which includes login requests with user credentials and passwords, the JSON body of these requests, claim answers, the phone numbers sent in the response, and the cookie header. The attacker would be able to manipulate both the request and the response. The secure flag still works since it just tells the browser to send the cookie via the HTTPS protocol, and the browser-to-VM1 hop is done over HTTPS. It does not affect anything related to the second hop which is between VM1 and VM2. You can secure this hop by serving your backend over the TLS protocol (certificates on VM2 and uvicorn with --ssl-keyfile and --ssl-certfile parameters), proxy_pass https://... with proxy_ssl_verify on in Nginx, or using a VPN like WireGuard.
 
 \newpage
 
