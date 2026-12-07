@@ -602,6 +602,14 @@ When Docker creates a bridge network with user-defined configuration, it creates
 **Q: What does NAT (port publishing) do to a packet arriving on port 443 of the host?**
 In the nat table, there is a DNAT rule on the DOCKER chain for TCP port 443. Whenever a packet comes to the destination address 192.168.131.30:443, the rule will change the destination to the address of the web container (172.x.x.x:443). This information is logged by the kernel in its conntrack table and forwarded to the container via the bridge. If the container sends a response, it will be rewritten by the kernel using the recorded information, thus returning the destination as 192.168.131.30:443 and making the client think the packet came from the same address it communicated with.
 
+## 7.7 Cloud deployments (Azure VM and AWS EC2)
+
+In addition to the local VirtualBox and Docker deployments, ClaimIt was deployed on both **Microsoft Azure (Azure Virtual Machines)** and **Amazon Web Services (AWS EC2)** using the same **Nginx + FastAPI + PostgreSQL** architecture:
+
+- **Compute and services:** Ubuntu cloud VMs running Nginx (static React build, TLS termination, `/api/` reverse proxy, and login rate limiting), FastAPI under `uvicorn` managed by `systemd` (`proveit-api.service`), and PostgreSQL bound to `127.0.0.1:5432`.
+- **Cloud firewalling (Azure NSGs / AWS Security Groups):** Inbound rules mirror the local UFW policy — ports `80` and `443` open for web traffic, port `22` restricted to the admin IP, port `8000` restricted to the web tier, and port `5432` kept closed to external traffic.
+- **Configuration and secrets:** Environment variables (`DB_PASSWORD`, `JWT_SECRET`, `ENCRYPTION_KEY`, `COOKIE_SECURE=true`) are stored in `/etc/proveit/api.env` (`chmod 640`) on the server and never committed to the repository.
+
 \newpage
 
 # 8. Part 6: Break and Fix
@@ -684,7 +692,7 @@ Faults were diagnosed layer by layer: **link and IP** (`ping`, `ip addr`, `ip ro
 
 # 10. Conclusion
 
-ClaimIt was deployed twice, first on two virtual machines and then in Docker containers, on the private network 192.168.131.0/24. The work showed how an addressing plan, name resolution, TCP ports, TLS, a stateful firewall and container networking fit together, and how a request travels from a browser through Nginx and the API to a database that nothing else can reach. It also showed how to diagnose faults layer by layer. This project taught me how to build and secure a multi-tier architecture. Separating the frontend, backend, and database across VMs, and then recreating it with Docker, demonstrated the importance of network isolation, TLS encryption, and the principle of least privilege.
+ClaimIt was deployed across multiple environments: first on two local virtual machines, then in Docker containers on the private network 192.168.131.0/24, and finally on cloud virtual machines in **Microsoft Azure (Azure VM)** and **Amazon Web Services (AWS EC2)**. The work showed how an addressing plan, name resolution, TCP ports, TLS, stateful firewalls (UFW, Azure NSGs, AWS Security Groups), and container networking fit together, and how a request travels from a browser through Nginx and the API to a database that nothing else can reach. It also showed how to diagnose faults layer by layer. This project taught me how to build and secure a multi-tier architecture. Separating the frontend, backend, and database across VMs, and then recreating it with Docker and cloud VMs, demonstrated the importance of network isolation, TLS encryption, and the principle of least privilege.
 
 \newpage
 
