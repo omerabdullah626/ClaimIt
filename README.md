@@ -11,6 +11,7 @@ Browser ──HTTPS 443──▶ VM 1  (192.168.131.10)  Nginx + website files
                        VM 2  (192.168.131.20)  API (FastAPI) + PostgreSQL
 
 Docker VM (192.168.131.30): the same app as 3 containers (web, api, db)
+Cloud (Azure VM & AWS EC2): deployed using the same Nginx + FastAPI + PostgreSQL setup
 ```
 
 | Part | Tech |
@@ -298,6 +299,16 @@ bash deploy/tests/run_tests.sh https://192.168.131.30     # Docker
 ```
 
 Each line prints expected vs got status codes. They should match. Wait 60 seconds between runs because the login rate limit counts these logins.
+
+---
+
+## Cloud Deployments (Azure & AWS)
+
+In addition to the local VirtualBox and Docker deployments, ClaimIt was deployed on both **Microsoft Azure (Azure Virtual Machines)** and **Amazon Web Services (AWS EC2)** using the same **Nginx + FastAPI + PostgreSQL** architecture:
+
+- **Compute & Services:** Ubuntu VMs running Nginx (static React build, TLS termination, `/api/` reverse proxy, login rate limiting), FastAPI under `uvicorn` managed by `systemd` (`proveit-api.service`), and PostgreSQL bound to `127.0.0.1:5432`.
+- **Cloud Firewalling (NSGs / Security Groups):** Inbound rules mirror the local UFW policy — ports `80` and `443` open for web traffic, port `22` restricted to the admin IP, port `8000` restricted to the web tier, and port `5432` kept closed to external traffic.
+- **Configuration & Secrets:** Environment variables (`DB_PASSWORD`, `JWT_SECRET`, `ENCRYPTION_KEY`, `COOKIE_SECURE=true`) are stored in `/etc/proveit/api.env` (`chmod 640`) on the server and never committed to the repository.
 
 ---
 
