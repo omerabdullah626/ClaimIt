@@ -132,8 +132,8 @@ A 500 response returns the generic message "Internal server error" with no stack
 
 | Partner | Main contributions |
 |---|---|
-| **Partner A: bscs25031, Tayyab Ahmed Minhas** | Designed the entire React frontend. Deployed the application on VM1 (Nginx) and VM3 (Docker). Created Dockerfiles and `docker-compose.yml`, gathered Docker network evidence, and ran automated test suites. |
-| **Partner B: bscs25135, Omer Abdullah** | Built the FastAPI backend, implemented encryption (bcrypt/Fernet), and hardened VM2 (PostgreSQL/Systemd). Configured VM1 reverse proxy with TLS/rate-limiting. Performed Break and Fix fault injections. |
+| **Partner A: bscs25031, Tayyab Ahmed Minhas** | Built the final polished React frontend (tested against the existing backend), deployed the application on **Microsoft Azure (Azure VM)**, and contributed to VM configuration, testing, and Break and Fix troubleshooting. |
+| **Partner B: bscs25135, Omer Abdullah** | Built the FastAPI backend (bcrypt/Fernet encryption, PostgreSQL/systemd), created the initial minimal frontend, set up the **Docker** deployment (Dockerfiles, `docker-compose.yml`, container networking), deployed the application on **AWS (EC2)**, and contributed to VM reverse proxy/TLS and Break and Fix troubleshooting. |
 
 **Break and fix:** each partner injected three faults and fixed the other's (details in Part 6).
 
