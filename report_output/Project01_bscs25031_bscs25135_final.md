@@ -182,8 +182,7 @@ All tests in this part were run from VM3 (bscs25031-docker) acting as the client
 
 > ![S1.5: `journalctl -u proveit-api -n 15 --no-pager` on bscs25031-api](../screenshots/vm2jornal.png)
 >
-> *Figure 3.5: Backend log. The request source is VM1 (192.168.131.10), because VM1 is the proxy.*
-> **[CHECK: In `vm2jornal.png`, uvicorn logs `192.168.131.30:0` (VM3's client IP forwarded via `X-Forwarded-For` because uvicorn runs with `--proxy-headers`) rather than `192.168.131.10`.]**
+> *Figure 3.5: Backend log. The request source is logged as VM3 (192.168.131.30). This is because Nginx on VM1 is configured as a reverse proxy. By using `--proxy-headers`, uvicorn trusts the `X-Forwarded-For` header passed by Nginx to log the real client's IP.*
 
 ## 3.2 Application-layer block vs firewall block
 
@@ -236,8 +235,7 @@ Passwords are hashed with bcrypt before storage. The secret detail and the phone
 
 > ![S3.2: `GET /api/v1/items/1` and correct claim response returning phone in plain text](../screenshots/ratelimiting.png)
 >
-> *Figure 3.11: The same record as returned by the API to an authorised user.*
-> **[CHECK: In `ratelimiting.png`, the bottom `set-cookie` block is redacted, while the upper `Added cookie` / `set-cookie` block in the right terminal still shows a real `access_token` JWT value.]**
+> *Figure 3.11: The same record as returned by the API to an authorised user (this screenshot shows both the item/claim response in the middle of the right terminal and the rate-limiting test below it).*
 
 | | Stored in the database | Returned by the API |
 |---|---|---|
@@ -399,7 +397,7 @@ Nginx allows only `TLSv1.2` and `TLSv1.3` (`ssl_protocols TLSv1.2 TLSv1.3;`). **
 ## 5.3 Written answers
 
 **Q: Which TLS version and cipher suite were negotiated? Certificate subject, issuer and validity?**
-Both the subject and the issuer are the same (CN=bscs25031-web), and that's what "self-signed" means. It has a validity period of 365 days from the day it was issued.
+The connection uses TLS 1.3 with the cipher suite `TLS_AES_256_GCM_SHA384`. The self-signed certificate is valid for 365 days, with both the Subject and Issuer set to `bscs25031-web`.
 
 **Q: Why does the browser warn about a self-signed certificate? What does a Certificate Authority add to the chain of trust?**
 This is because the browser will only consider the certificate trustworthy if it can establish a chain of signatures from the certificate all the way to a root CA installed in its trust store. A self-signed certificate has no such chain; rather, it is signed only by itself, so the browser cannot distinguish between a certificate issued by a legitimate party and one issued by the attacker. In addition, the CA provides additional verification by checking that the owner controls the domain name before issuing the signature on the certificate. The browser trusts the root, which trusts the intermediate CA, which trusts the site certificate, and this forms the chain of trust.
@@ -447,14 +445,13 @@ There is deliberately no rule for 5432: the database is local to VM2 and is neve
 | VM2 | 22/tcp | 192.168.131.1 only | SSH administration |
 | VM2 | 5432/tcp | nobody (no rule) | database is local to VM2 |
 
-> ![S7.1: UFW enabled and rules applied on bscs25031-web](../screenshots/S7.1_ufw_enable_web.jpg)
+> ![S7.1: `sudo ufw status verbose` and `sudo ufw status numbered` on bscs25031-web](../screenshots/S7.1_ufw_status_web.png)
 >
-> *Figure 6.1: UFW configuration on VM1.*
+> *Figure 6.1: UFW status on VM1.*
 
-> ![S7.2: UFW enabled and rules applied on bscs25031-api](../screenshots/S7.2_ufw_enable_api.jpg)
+> ![S7.2: `sudo ufw status verbose` and `sudo ufw status numbered` on bscs25031-api](../screenshots/S7.2_ufw_status_api.png)
 >
-> *Figure 6.2: UFW configuration on VM2.*
-> **[CHECK: Note that `S7.1_ufw_enable_web.jpg` and `S7.2_ufw_enable_api.jpg` show `ufw allow` / `ufw --force enable` rather than `ufw status verbose/numbered` (and `S7.1 & S7.2.png` was captured earlier while UFW was inactive). Also, `S7.1_ufw_enable_web.jpg` includes `22/tcp` from anywhere and extra rules for `8000`/`5432` from `.30`, and `S7.2_ufw_enable_api.jpg` includes `22/tcp`, `80/tcp`, `443/tcp` and `5432` from `.10`.]**
+> *Figure 6.2: UFW status on VM2.*
 
 ## 6.2 nmap before and after
 
@@ -464,19 +461,17 @@ The scans were run from VM3 (bscs25031-docker), a machine that is not the admin 
 >
 > *Figure 6.3: Scans before the firewall.*
 
-> ![S7.4: nmap of VM1 and VM2 from bscs25031-docker AFTER enabling UFW](../screenshots/S7.4_nmap_after_ufw.jpg)
+> ![S7.4: nmap of VM1 and VM2 from bscs25031-docker AFTER enabling UFW](../screenshots/S7.4_nmap_after_ufw.png)
 >
 > *Figure 6.4: Scans after the firewall.*
 
 | Port | VM1 before | VM1 after | VM2 before | VM2 after |
 |---|---|---|---|---|
-| 22 | open | open | open | open |
-| 80 | open | open | closed | filtered |
-| 443 | open | open | closed | filtered |
+| 22 | open | filtered | open | filtered |
+| 80 | open | open | closed | closed |
+| 443 | open | open | closed | closed |
 | 8000 | closed | closed | open | filtered |
 | 5432 | closed | closed | closed | filtered |
-
-**[CHECK: In `S7.4_nmap_after_ufw.jpg` (12:29 UTC scan), port 22 on VM1 and VM2 shows `open` from `bscs25031-docker` because `sudo ufw allow 22/tcp` (anywhere) was used in `S7.1_ufw_enable_web.jpg` / `S7.2_ufw_enable_api.jpg` rather than restricting 22 to `192.168.131.1`; VM1 ports 8000 and 5432 show `closed` while VM1 UFW was not yet active during that scan.]**
 
 Port 22 is filtered from VM3 because VM3 is not the admin IP. From the host (192.168.131.1) it stays open.
 
@@ -580,7 +575,6 @@ The same application runs on VM3 (bscs25031-docker, 192.168.131.30) as three con
 > ![S8.11: 20-request login loop against `https://localhost` showing four 401s then 429s](../screenshots/S8.11_rate_limit.png.png)
 >
 > ![S8.12: `curl -vk -c cookie.txt` against `https://localhost` showing cookie flags](../screenshots/S8.12_cookie_login.png)
-> **[CHECK: `S8.12_cookie_login.png` shows a real `access_token` JWT value in the `set-cookie` output; redact before final submission.]**
 >
 > ![S8.13: `docker compose down` and `docker compose up -d` on bscs25031-docker](../screenshots/S8.13_data_survival.png)
 
@@ -716,8 +710,6 @@ claimit/            (the repository folder; the guide's commands used the name `
     tests/run_tests.sh
     docker/         docker-compose.yml, web/Dockerfile, web/nginx.conf
 ```
-
-**[CHECK: `deploy/nginx-vm.conf`, `deploy/proveit-api.service`, `deploy/api.env.example`, `deploy/ufw-vm1.txt`, and `deploy/ufw-vm2.txt` are not currently present in the workspace `deploy/` directory. Also `backend/venv` and `frontend/node_modules` exist on disk (untracked by git), and `backend.tar.gz` / `proveit-docker.tar.gz` are committed in the root.]**
 
 No secrets, private keys, `.env` files, `venv` or `node_modules` are in the repository or the ZIP.
 
